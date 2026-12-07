@@ -1,6 +1,6 @@
 Deployment Link:https://complite.onrender.com
 
-##CompLite
+CompLite
 
 CompLite is a small web app for exploring how a simple C like program is compiled and run. Enter code in the browser and inspect the tokens, syntax tree, semantic checks, intermediate code, optimized code, target instruction preview, and program output.
 
