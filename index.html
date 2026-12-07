@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CompLite</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- TOP COMMAND BAR -->
+    <header class="topbar">
+        <div class="brand-group">
+            <div class="logo-mark">CL</div>
+            <div class="brand-text">
+                <span class="brand-name">CompLite</span>
+            </div>
+        </div>
+
+        <div class="toolbar-actions">
+            <div class="select-wrapper">
+                <span class="select-prefix">Preset</span>
+                <select id="presetSelect">
+                    <optgroup label="Valid Programs (0 Errors)">
+                        <option value="arithIf">01 — Arithmetic, Constant Folding &amp; If-Else</option>
+                        <option value="whileSum">02 — While Loop: Summation (1 to 5)</option>
+                        <option value="factorial">03 — While Loop: Factorial (5! = 120)</option>
+                        <option value="nestedFlow">04 — Nested Control Flow (While + If-Else)</option>
+                        <option value="floatOpt">05 — Float Math &amp; Algebraic Identity (x+0, x*1)</option>
+                        <option value="typedData">06 — Char, Float &amp; Double Types and I/O</option>
+                    </optgroup>
+                    <optgroup label="Error Test Cases (Triggers Error Handler)">
+                        <option value="errLexical">07 — [Lexical Error] Illegal Symbols (@, $) &amp; Bad ID</option>
+                        <option value="errSyntaxSemi">08 — [Syntax Error] Missing Semicolon (;)</option>
+                        <option value="errSyntaxParen">09 — [Syntax Error] Unclosed Parenthesis in If</option>
+                        <option value="errSemUndeclared">10 — [Semantic Error] Undeclared Identifier</option>
+                        <option value="errSemType">11 — [Semantic Error] Float-to-Int Mismatch &amp; Redecl</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <button type="button" id="compileBtn" class="compile-btn">
+                Run Compiler
+            </button>
+        </div>
+    </header>
+
+    <!-- HORIZONTAL PIPELINE ARCHITECTURE BUS (MATCHES REFERENCE DIAGRAM) -->
+    <section class="pipeline-ribbon" id="diagramCanvas">
+        <svg id="connectorSvg" class="bus-svg"></svg>
+
+        <div class="pipeline-track">
+            <div class="terminal-pill" id="nodeSource" title="Raw Mini-C Input">
+                <span class="term-tag">INPUT</span>
+                <strong>Source Code</strong>
+                <code id="srcPreview">int a = 5;</code>
+            </div>
+
+            <div class="track-arrow">→</div>
+
+            <button type="button" class="stage-card active" data-phase="1" id="phaseBox1">
+                <div class="stage-top">
+                    <span class="stage-idx">01</span>
+                    <span class="stage-state" id="statusPhase1">OK</span>
+                </div>
+                <div class="stage-title">Lexical analyzer</div>
+                <div class="stage-meta" id="metaPhase1">Tokens</div>
+            </button>
+
+            <div class="track-arrow">→</div>
+
+            <button type="button" class="stage-card" data-phase="2" id="phaseBox2">
+                <div class="stage-top">
+                    <span class="stage-idx">02</span>
+                    <span class="stage-state" id="statusPhase2">OK</span>
+                </div>
+                <div class="stage-title">Syntax analyzer</div>
+                <div class="stage-meta">Parse Tree / AST</div>
+            </button>
+
+            <div class="track-arrow">→</div>
+
+            <button type="button" class="stage-card" data-phase="3" id="phaseBox3">
+                <div class="stage-top">
+                    <span class="stage-idx">03</span>
+                    <span class="stage-state" id="statusPhase3">OK</span>
+                </div>
+                <div class="stage-title">Semantic analyzer</div>
+                <div class="stage-meta">Type &amp; Scope Check</div>
+            </button>
+
+            <div class="track-arrow">→</div>
+
+            <button type="button" class="stage-card" data-phase="4" id="phaseBox4">
+                <div class="stage-top">
+                    <span class="stage-idx">04</span>
+                    <span class="stage-state" id="statusPhase4">OK</span>
+                </div>
+                <div class="stage-title">Intermediate code gen</div>
+                <div class="stage-meta" id="metaPhase4">Raw TAC</div>
+            </button>
+
+            <div class="track-arrow">→</div>
+
+            <button type="button" class="stage-card" data-phase="5" id="phaseBox5">
+                <div class="stage-top">
+                    <span class="stage-idx">05</span>
+                    <span class="stage-state" id="statusPhase5">OK</span>
+                </div>
+                <div class="stage-title">Code optimizer</div>
+                <div class="stage-meta" id="metaPhase5">Fold &amp; Prune</div>
+            </button>
+
+            <div class="track-arrow">→</div>
+
+            <button type="button" class="stage-card" data-phase="6" id="phaseBox6">
+                <div class="stage-top">
+                    <span class="stage-idx">06</span>
+                    <span class="stage-state" id="statusPhase6">OK</span>
+                </div>
+                <div class="stage-title">Code generator</div>
+                <div class="stage-meta" id="metaPhase6">VM &amp; Binary</div>
+            </button>
+
+            <div class="track-arrow">→</div>
+
+            <div class="terminal-pill target-pill" id="boxTarget" data-phase="6" title="Click to inspect binary target code">
+                <span class="term-tag">OUTPUT</span>
+                <strong>Target Code</strong>
+                <code id="targetPreviewBits">000001 0000000101</code>
+            </div>
+        </div>
+
+        <!-- SHARED BUS NODES (SYMBOL TABLE & ERROR HANDLER CONNECTED TO ALL 6 PHASES) -->
+        <div class="shared-bus-row">
+            <div class="bus-node" id="boxSymTab">
+                <span class="bus-dot sym-dot"></span>
+                <strong>Symbol Table</strong>
+                <span class="bus-note">Shared across Phases 01–06</span>
+                <span class="bus-pill" id="diagSymMeta">0 symbols</span>
+            </div>
+
+            <div class="bus-node" id="boxErrHandler">
+                <span class="bus-dot err-dot"></span>
+                <strong>Error Handler</strong>
+                <span class="bus-note">Connected to Phases 01–06</span>
+                <span class="bus-pill" id="diagErrMeta">0 errors</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN BENTO WORKSPACE -->
+    <main class="bento-grid">
+        <!-- LEFT PANE: SOURCE CODE EDITOR + INTEGRATED ERROR HANDLER DRAWER -->
+        <section class="bento-col left-pane">
+            <div class="surface editor-surface">
+                <div class="surface-bar">
+                    <div class="file-tab">
+                        <span class="file-icon">C</span>
+                        <span>input.mc</span>
+                    </div>
+                    <span class="surface-hint">Editable Source</span>
+                </div>
+                <div class="code-area">
+                    <div id="lineNumbers" class="gutter">1</div>
+                    <textarea id="sourceEditor" spellcheck="false" autocomplete="off"></textarea>
+                </div>
+            </div>
+
+            <div class="surface diagnostics-surface" id="errorSurface">
+                <div class="surface-bar">
+                    <span class="surface-title">Error Handler Console</span>
+                    <span id="errCountBadge" class="badge-pill badge-ok">0 Errors</span>
+                </div>
+                <div id="errorList" class="console-body"></div>
+            </div>
+            <section class="surface program-console" aria-label="Program output console">
+                <div class="surface-bar"><span class="surface-title">Program Output / Console</span><button type="button" id="clearOutputBtn" class="nav-btn">Clear</button></div>
+                <label class="console-label" for="programInput">Program input (one value per line, for scanf)</label>
+                <textarea id="programInput" class="program-input" rows="3" placeholder="Example: 7&#10;12.5"></textarea>
+                <div class="console-controls"><span class="console-status" id="programStatus" role="status">Ready</span><button type="button" id="submitInputBtn" class="nav-btn" hidden>Submit Input</button></div>
+                <pre id="programOutput" class="program-output" aria-live="polite">Run a program to see its output here.</pre>
+                <div id="runtimeError" class="runtime-error" role="alert" hidden></div>
+            </section>
+        </section>
+
+        <!-- CENTER PANE: INTERACTIVE PHASE STAGE CANVAS -->
+        <section class="bento-col center-pane">
+            <div class="surface stage-surface">
+                <div class="surface-bar stage-bar">
+                    <div class="stage-header-info">
+                        <span class="stage-crumb" id="phaseStepLabel">PHASE 01 / 06</span>
+                        <h2 id="inspectorTitle">Lexical Analyzer</h2>
+                        <code class="func-chip" id="inspectorFunc">lexical_analyzer()</code>
+                    </div>
+                    <div class="stage-nav">
+                        <button type="button" id="prevPhaseBtn" class="nav-btn">← Prev</button>
+                        <button type="button" id="nextPhaseBtn" class="nav-btn">Next →</button>
+                    </div>
+                </div>
+
+                <div class="stage-callout" id="inspectorDesc"></div>
+
+                <div class="stage-canvas" id="inspectorContent"></div>
+            </div>
+        </section>
+
+        <!-- RIGHT PANE: LIVE SYMBOL TABLE & VM MEMORY INSPECTOR -->
+        <section class="bento-col right-pane">
+            <div class="surface symtab-surface">
+                <div class="surface-bar">
+                    <span class="surface-title">Symbol Table &amp; VM Memory</span>
+                    <span id="symCount" class="badge-pill">0 Entries</span>
+                </div>
+                <div class="symtab-scroll">
+                    <table class="clean-table">
+                        <thead>
+                            <tr>
+                                <th>Addr</th>
+                                <th>Identifier</th>
+                                <th>Type</th>
+                                <th>Scope</th>
+                                <th>VM Val</th>
+                            </tr>
+                        </thead>
+                        <tbody id="symtabBody"></tbody>
+                    </table>
+                </div>
+                <div class="symtab-footer">
+                    <span>Memory offsets (`0x00`+) are resolved in Phase 03 &amp; emitted in Phase 06.</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
